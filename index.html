@@ -22,15 +22,16 @@ input[type=text],select,textarea{width:100%;min-height:44px;padding:9px 11px;bor
 </style></head><body>
 <style>
 #top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 24px;align-items:stretch}#top>div{grid-column:1/-1}
-#pasteL{border:2px dashed var(--line);border-radius:8px;padding:14px 18px;display:block}#pasteL>span:first-child{display:block;font-weight:600;margin-bottom:4px}#paste{display:block;resize:none;margin-bottom:6px;min-height:52px}
+#pasteL{border:2px dashed var(--line);border-radius:8px;padding:14px 18px;display:block}#pasteL>span:first-child{display:block;font-weight:600;margin-bottom:4px}#pm{display:block;font-weight:600;padding:8px 11px;border-radius:6px;margin-bottom:6px;background:var(--go);color:#14231e}#pm.bad{background:#a01616;color:#fff}
+#paste{display:block;resize:none;margin-bottom:6px;min-height:52px}
 #drop{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;border:2px dashed var(--line);border-radius:8px;padding:18px;cursor:pointer}
 #drop.over{border-color:#2f7de1;background:#2f7de122}#drop:focus-within{outline:3px solid #2f7de1}
 #file{position:absolute;opacity:0;width:1px;height:1px}
 @media(max-width:640px){#top{grid-template-columns:minmax(0,1fr);gap:16px}}
 </style>
-<header class="band"><div id="top"><div><h1>Timetable resizer</h1><p>Turn your timetable into a half-A4 (A5) copy and a credit-card-size copy, ready to print and cut.</p></div>
+<header class="band"><div id="top"><div><h1>Timetable resizer</h1><p>Turn your timetable into a half-A4 (A5) copy and a credit-card-size copy, ready to print and cut. <span class="note">Version 3, 30 Dec 2026</span></p></div>
 <label id="drop"><input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv,.pdf"><span class="btn go">Choose file</span><span>or drop an Excel or PDF timetable here<br><span class="note">The whole-school workbook works too. Pick your name or class after.</span></span></label>
-<label id="pasteL"><span>Or paste from Excel</span><textarea id="paste" rows="2" placeholder="Click here, then press Ctrl+V"></textarea><span class="note">In Excel, select from the heading (such as “TEACHER: …”) down to the end of Friday, then Ctrl+C. Everything is read on your own device, not uploaded.</span></label></div></header>
+<label id="pasteL"><span>Or paste from Excel</span><textarea id="paste" rows="2" placeholder="Click here, then press Ctrl+V"></textarea><span id="pm" role="status" hidden></span><span class="note">In Excel, click the timetable’s sheet, press Ctrl+A twice to select everything, then Ctrl+C. The timetable appears below. Everything is read on your own device, not uploaded.</span></label></div></header>
 <style>
 #mat{background:var(--mat);background-image:linear-gradient(#ffffff2e 1px,transparent 1px),linear-gradient(90deg,#ffffff2e 1px,transparent 1px),linear-gradient(#ffffff14 1px,transparent 1px),linear-gradient(90deg,#ffffff14 1px,transparent 1px);background-size:100px 100px,100px 100px,20px 20px,20px 20px;color:#fff}
 #status{margin-bottom:18px;font-weight:600;max-width:none}#status.bad{background:#fff;color:#a01616;padding:10px 14px;border-radius:6px}
@@ -1054,7 +1055,7 @@ function options(){const w=$('q').value.toLowerCase().split(/\s+/).filter(Boolea
 function pick(){$('pick').value=cur;$('title').value=T[cur].title;$('title').disabled=!!T[cur].img;names();grid();show()}
 const missing=L=>{const t=L.find(t=>DAYS.slice(0,5).some(d=>!t.days.includes(d)));return t?' Note: '+DAYS.slice(0,5).filter(d=>!t.days.includes(d)).join(', ')+' was not found in '+(t.name||t.title)+'.':''};
 let turn=0;
-async function open(f){if(!f)return;const my=++turn;const pdf=/\.pdf$/i.test(f.name),name=f.name.replace(/\.\w+$/,'');say('Reading '+f.name+'…');
+async function open(f){if(!f)return;const my=++turn;$('pm').hidden=!$('pm').textContent.startsWith('Reading');const pdf=/\.pdf$/i.test(f.name),name=f.name.replace(/\.\w+$/,'');say('Reading '+f.name+'…');
  try{if(!pdf&&!/\.(xlsx|xls|xlsm|csv)$/i.test(f.name))throw Error('Please choose an Excel (.xlsx, .xls), CSV or PDF file.');
   const buf=new Uint8Array(await f.arrayBuffer()),r=pdf?await readPdf(buf,name,()=>my===turn):await readXls(buf);if(my!==turn)return;
   if(!r.length)throw Error('No timetable found. The sheet needs at least three day names (Mon, Tue, Wed…) in one row or one column.');
@@ -1069,11 +1070,17 @@ function fromHtml(h){const d=new DOMParser().parseFromString(h,'text/html'),tr=[
  return{R:tr.length,C:mc,tx,id:(r,c)=>occ[r*C+c]??r*C+c}}
 function fromText(s){const rows=[[]];let f='',q=false;for(let i=0;i<s.length;i++){const ch=s[i];if(q){if(ch==='"'){if(s[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}else if(ch==='"'&&!f)q=true;else if(ch==='\t'||ch==='\n'){rows[rows.length-1].push(f.replace(/\r$/,''));f='';if(ch==='\n')rows.push([])}else f+=ch}rows[rows.length-1].push(f);
  const C=Math.max(...rows.map(r=>r.length)),tx={};rows.forEach((r,i)=>r.forEach((t,j)=>{if(t.trim())tx[i*C+j]=tidy(t)}));return{R:rows.length,C,tx,id:(r,c)=>r*C+c}}
+const told=(m,bad)=>{const p=$('pm');p.hidden=false;p.textContent=m;p.className=bad?'bad':''};
 function paste(html,text){turn++;const n='Pasted timetable';let t=[],flat=false;try{const g=html&&fromHtml(html);if(g)t=tables(g,n);if(!t.length&&text){t=tables(fromText(text),n);flat=true}}catch(e){console.warn('Timetable:',e)}
- if(!t.length)return say('No timetable found in what was pasted. In Excel, include the row of period times and the MON to FRI labels in your selection, then copy and paste again.',1);
- set(distinct(t));orig='timetables';const named=t[0].title!==n;say((t.length>1?t.length+' timetables pasted.':'Timetable pasted.')+(flat?' Merged cells were lost in copying, so long lessons may show as one period. Copying straight from Excel or uploading the file avoids this.':'')+(named?'':' No name was in the selection, so type one under Heading.')+missing(t)+' Check the lessons below before printing.')}
-const takes=e=>{const d=e.clipboardData;if(!d)return;const h=d.getData('text/html'),x=d.getData('text/plain');if(!h&&!x){if(d.files[0]){e.preventDefault();open(d.files[0])}return}e.preventDefault();$('paste').value='';paste(h,x)};
-$('paste').addEventListener('paste',takes);$('paste').oninput=e=>{const v=e.target.value;if(v.includes('\t')){e.target.value='';paste('',v)}};
+ if(!t.length){const x=(text||'').trim();let m;
+  if(/^https?:\/\/\S+$/i.test(x))m='That is a link. This page cannot open links. Open the file, select the timetable cells, copy them, then paste here.';
+  else{let g=null;try{g=html&&fromHtml(html)||fromText(text||'')}catch{}const n=g&&(g.C>1||g.R>1)?'Received '+g.R+' rows and '+g.C+' columns, but could not find the days. ':'Only plain words were received, not Excel cells. ';m=n+'Select from the heading to the end of FRI, including the MON to FRI column and the period times, then copy again. Or use Choose file.'}
+  told(m,1);return say('Nothing was changed. See the message beside the paste box.',1)}
+ set(distinct(t));orig='timetables';const named=t[0].title!==n;say((t.length>1?t.length+' timetables pasted.':'Timetable pasted.')+(flat?' Merged cells were lost in copying, so long lessons may show as one period. Copying straight from Excel or uploading the file avoids this.':'')+(named?'':' No name was in the selection, so type one under Heading.')+missing(t)+' Check the lessons below before printing.');told('Pasted: '+(t.length>1?t.length+' timetables':t[0].name||t[0].title||'timetable')+'. See it below.');$('mat').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+let heard=0;
+const takes=e=>{heard=Date.now();const d=e.clipboardData;if(!d)return;const h=d.getData('text/html');let x='';if(!h||!/<t[dh]/i.test(h)||!/mon/i.test(h))x=d.getData('text/plain');if(!h&&!x){e.preventDefault();const f=d.files[0];if(f&&/\.(xlsx|xls|xlsm|csv|pdf)$/i.test(f.name)){told('Reading '+f.name+'…');open(f)}else told(f?'A picture was received, not cells. Copy the cells in Excel, or use Choose file.':'Nothing was received. Copy the cells in Excel again, then paste straight away. If your laptop blocks copying from this file, use Choose file.',1);return}e.preventDefault();$('paste').value='';paste(h,x)};
+$('paste').addEventListener('paste',takes);
+$('paste').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v'){const t=Date.now();told('Pasting…');setTimeout(()=>{if(heard<t&&!$('paste').value)told('This laptop or browser did not let the page receive the paste. Use Choose file with the Excel file instead.',1)},2500)}});$('paste').oninput=e=>{const v=e.target.value;if(v.includes('\t')||v.length>60){e.target.value='';paste('',v)}};
 document.addEventListener('paste',e=>{if(!e.defaultPrevented&&!e.target.closest?.('input,textarea'))takes(e)});
 $('file').onchange=e=>{open(e.target.files[0]);e.target.value=''};
 for(const n of['dragover','dragleave','drop'])addEventListener(n,e=>{e.preventDefault();$('drop').classList.toggle('over',n==='dragover');if(n==='drop')open(e.dataTransfer.files[0])});
