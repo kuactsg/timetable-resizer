@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Timetable resizer</title>
-<meta name="claude:search" content="A tool for teachers that turns an Excel or PDF school timetable into a half-A4 (A5) copy and a credit-card-size copy. Drop in a file or paste cells from Excel, find a teacher or class in a whole-school workbook, check and edit the lessons, choose layout and colours, then download a print-ready A4 PDF with cut lines. Shows both paper sizes to scale on a green cutting mat. Also a timetable shrinker or pocket timetable maker.">
+<meta name="claude:search" content="A tool for teachers that turns an Excel or PDF school timetable into a half-A4 (A5) copy and a credit-card-size copy. Drop in a file or paste cells from Excel, do your own timetable first, then your class’s, from one whole-school workbook, check and edit the lessons, choose layout and colours, then download a print-ready A4 PDF with cut lines. Shows both paper sizes to scale on a green cutting mat. Also a timetable shrinker or pocket timetable maker.">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
@@ -22,16 +22,21 @@ input[type=text],select,textarea{width:100%;min-height:44px;padding:9px 11px;bor
 </style></head><body>
 <style>
 #top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 24px;align-items:stretch}#top>div{grid-column:1/-1}
-#pasteL{border:2px dashed var(--line);border-radius:8px;padding:14px 18px;display:block}#pasteL>span:first-child{display:block;font-weight:600;margin-bottom:4px}#pm{display:block;font-weight:600;padding:8px 11px;border-radius:6px;margin-bottom:6px;background:var(--go);color:#14231e}#pm.bad{background:#a01616;color:#fff}
-#paste{display:block;resize:none;margin-bottom:6px;min-height:52px}
+#pasteL{border:2px dashed var(--line);border-radius:8px;padding:14px 18px;display:block}#top>#pasteL{grid-column:auto}@media(max-width:640px){#top>#pasteL{grid-column:1/-1}}#pasteL>label{display:block;font-weight:600;margin-bottom:4px}#pr{display:flex;gap:8px;margin-bottom:6px}#pr textarea{flex:1}#pr .btn{flex:none}
+#steps{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}.step{display:flex;gap:12px;align-items:center;text-align:left;padding:12px 16px;border:2px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:600;font-size:18px;line-height:1.25}.step b{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:2px solid currentColor;font-size:17px}.step small{display:block;font-weight:400;font-size:14px;color:var(--soft)}.step[aria-current]{border-color:var(--mat);background:var(--mat);color:#fff}.step[aria-current] small{color:#fff}.step[aria-current] b{background:var(--go);color:#14231e;border-color:var(--go)}
+#pickS{padding-top:0}#next{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:18px;padding:14px 18px;border-radius:8px;background:var(--mat);color:#fff;font-weight:600}#pm{display:block;font-weight:600;padding:8px 11px;border-radius:6px;margin-bottom:6px;background:var(--go);color:#14231e}#pm.bad{background:#a01616;color:#fff}
+#paste{display:block;resize:none;min-height:44px}
 #drop{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;border:2px dashed var(--line);border-radius:8px;padding:18px;cursor:pointer}
 #drop.over{border-color:#2f7de1;background:#2f7de122}#drop:focus-within{outline:3px solid #2f7de1}
 #file{position:absolute;opacity:0;width:1px;height:1px}
-@media(max-width:640px){#top{grid-template-columns:minmax(0,1fr);gap:16px}}
+@media(max-width:640px){#top{grid-template-columns:minmax(0,1fr);gap:16px}.step{padding:10px;gap:9px;font-size:16px}.step b{width:30px;height:30px}}
 </style>
-<header class="band"><div id="top"><div><h1>Timetable resizer</h1><p>Turn your timetable into a half-A4 (A5) copy and a credit-card-size copy, ready to print and cut. <span class="note">Version 3, 30 Dec 2026</span></p></div>
-<label id="drop"><input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv,.pdf"><span class="btn go">Choose file</span><span>or drop an Excel or PDF timetable here<br><span class="note">The whole-school workbook works too. Pick your name or class after.</span></span></label>
-<label id="pasteL"><span>Or paste from Excel</span><textarea id="paste" rows="2" placeholder="Click here, then press Ctrl+V"></textarea><span id="pm" role="status" hidden></span><span class="note">In Excel, click the timetable’s sheet, press Ctrl+A twice to select everything, then Ctrl+C. The timetable appears below. Everything is read on your own device, not uploaded.</span></label></div></header>
+<header class="band"><div id="top"><div><h1>Timetable resizer</h1><p>Turn a timetable into a half-A4 (A5) copy and a credit-card-size copy, ready to print and cut. <span class="note">Version 4, 31 Dec 2026</span></p></div>
+<nav id="steps" aria-label="Steps"><button id="s1" class="step"><b>1</b><span>My timetable<small id="d1">Every teacher</small></span></button><button id="s2" class="step"><b>2</b><span>My class’s timetable<small id="d2">Form teachers only</small></span></button></nav>
+<div id="lead"><h2 id="lh"></h2><p id="lp"></p></div>
+<label id="drop"><input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv,.pdf"><span class="btn go">Choose file</span><span><span id="dropT"></span><br><span class="note">Excel or PDF. The whole-school workbook works too.</span></span></label>
+<div id="pasteL"><label for="paste">Or paste from Excel</label><div id="pr"><textarea id="paste" rows="1" placeholder="Click here, then press Ctrl+V"></textarea><button class="btn" id="pb">Paste</button></div><span id="pm" role="status" hidden></span><span class="note">In Excel, click the timetable’s sheet, press Ctrl+A twice, then Ctrl+C. Nothing is uploaded: everything is read on your own device.</span></div></div></header>
+<section class="band" id="pickS" hidden><div id="pickL"><label for="q" id="ql"></label><input type="text" id="q" autocomplete="off"><select id="pick" aria-label="Timetables found"></select></div></section>
 <style>
 #mat{background:var(--mat);background-image:linear-gradient(#ffffff2e 1px,transparent 1px),linear-gradient(90deg,#ffffff2e 1px,transparent 1px),linear-gradient(#ffffff14 1px,transparent 1px),linear-gradient(90deg,#ffffff14 1px,transparent 1px);background-size:100px 100px,100px 100px,20px 20px,20px 20px;color:#fff}
 #status{margin-bottom:18px;font-weight:600;max-width:none}#status.bad{background:#fff;color:#a01616;padding:10px 14px;border-radius:6px}
@@ -41,11 +46,11 @@ canvas{display:block;width:100%;height:auto;background:#fff}figure canvas{box-sh
 #fCard canvas{border-radius:3.6cqw}figcaption{margin-top:10px;font-size:14px;line-height:1.35}figcaption b{display:block;font-size:16px}
 dialog{border:0;padding:12px;width:min(96vw,1200px);max-width:none;max-height:94vh;background:#fff;color:#14231e}dialog::backdrop{background:#000a}dialog .btn{background:#fff;margin-bottom:10px}
 </style>
-<main><section id="mat" class="band" aria-label="Preview"><p id="status" role="status">Sample timetable (made up). Choose your own file to replace it.</p>
+<main><section id="mat" class="band" aria-label="Preview"><p id="status" role="status"></p>
 <div id="papers"><figure id="fA5"><button id="zA5" aria-label="Enlarge the A5 copy"><canvas id="cA5"></canvas></button><figcaption id="tA5"></figcaption></figure>
 <figure id="fCard"><button id="zCard" aria-label="Enlarge the card copy"><canvas id="cCard"></canvas></button><figcaption id="tCard"></figcaption></figure></div></section>
 <style>
-#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px 20px}#pickL{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:6px 20px;padding-bottom:16px;border-bottom:1px solid var(--line)}#pickL label{grid-column:1/-1}
+#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px 20px}#pickL{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:6px 20px}#pickL label{grid-column:1/-1}
 #opts label>span,#pickL label,#ab>summary{display:block;font-weight:600;font-size:15px;margin-bottom:4px}
 .tick{display:flex;gap:10px;align-items:center;min-height:44px}.tick input{width:22px;height:22px;accent-color:var(--mat)}#opts .tick span{margin:0}
 #act{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:22px}#act label{flex:1 1 280px;max-width:420px}#act label span{display:block;font-weight:600;font-size:15px;margin-bottom:4px}
@@ -55,9 +60,8 @@ dialog{border:0;padding:12px;width:min(96vw,1200px);max-width:none;max-height:94
 #names{margin-bottom:24px;padding-bottom:22px;border-bottom:1px solid var(--line)}#nl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px 20px;margin:14px 0 6px}
 #nl span{display:block;font-weight:600;font-size:15px}#nl small{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}#names summary{cursor:pointer;font-weight:600;min-height:44px;padding-top:10px}
 </style>
-<section class="band"><div id="names" hidden><h2>Teachers’ names</h2><p>Type each name the way the teacher prefers, such as Mr Kua or Mdm Kua. A name left blank is not printed.</p><div id="nl"></div><p class="note" id="nn" role="status"></p>
+<section class="band" id="work"><div id="names" hidden><h2>Teachers’ names</h2><p>Type each name the way the teacher prefers, such as Mr Kua or Mdm Kua. A name left blank is not printed.</p><div id="nl"></div><p class="note" id="nn" role="status"></p>
 <details><summary>Use one names list for everyone</summary><p class="note">This lists every teacher in the file. Fill it in once, copy it, and colleagues can paste it here. Names are remembered only in this browser.</p><textarea id="nt" rows="8" aria-label="Names list" spellcheck="false" style="margin:8px 0"></textarea><button class="btn" id="nc">Copy list</button> <button class="btn" id="nx">Clear all names</button></details></div><div id="opts">
-<div id="pickL" hidden><label for="q">Find your name or class</label><input type="text" id="q" placeholder="Type part of a name, such as 6JO" autocomplete="off"><select id="pick" aria-label="Timetables found"></select></div>
 <label><span>Heading</span><input type="text" id="title" placeholder="None"></label>
 <label><span>A5 paper</span><select id="ori"><option value="l">Landscape</option><option value="p">Portrait</option></select></label>
 <label><span>A5 days run</span><select id="dA5"><option value="">Whichever gives bigger text</option><option value="x">Across the top</option><option value="y">Down the side</option></select></label>
@@ -77,7 +81,7 @@ Assembly = Assm
 Chapel (Shaw Hall) = Chapel</textarea></details>
 <div id="act"><label><span>Print sheet</span><select id="sheet"><option value="mix">One A4: A5 copy + cards</option><option value="a5">One A4: two A5 copies</option><option value="card">One A4: ten cards</option><option value="solo">A5 page only</option></select></label>
 <button class="btn go" id="dl">Download PDF</button><button class="btn" id="all" hidden></button></div>
-<p class="note" id="msg" role="status" style="margin-top:10px">Print at “Actual size” or 100%, not “Fit to page”, so the card comes out at 85.6 × 54 mm.</p></section>
+<p class="note" id="msg" role="status" style="margin-top:10px">Print at “Actual size” or 100%, not “Fit to page”, so the card comes out at 85.6 × 54 mm.</p><div id="next" role="status" hidden><span id="nw"></span><button class="btn go" id="ng"></button></div></section>
 <style>
 #chk{border-top:1px solid var(--line)}#grid{margin-top:14px;overflow-x:auto}#grid table{border-collapse:collapse;min-width:760px;width:100%;table-layout:fixed}
 #grid th,#grid td{border:1px solid var(--line);padding:0;font-size:14px;height:44px}#grid th{padding:6px;font-weight:600;width:84px}#grid thead th{width:auto}#grid thead th:first-child{width:84px}
@@ -1044,24 +1048,45 @@ function show(){const t=T[cur];if(!t)return;const o=opt(),[w,h]=a5(o),tot=w+85.6
  const dp=Math.min(devicePixelRatio||1,3)*k*1.5,p=draw($('cA5'),t,w,h,false,Math.max(dp,5),o),q=draw($('cCard'),t,85.6,54,true,Math.max(dp*1.5,10),o);
  const pt=(x,l)=>x.min==null?'Reduced copy of the original':'Smallest text '+x.min.toFixed(1)+' pt'+(x.min<l?', hard to read':'')+(x.cutN?'. Extra lines left off '+x.cutN+(x.cutN>1?' lessons':' lesson'):'');
  cap($('tA5'),'A5, half of A4',w+' × '+h+' mm. '+pt(p,6)+'. Click to enlarge.');cap($('tCard'),'Credit card size','85.6 × 54 mm. '+pt(q,4.5)+(q.min&&q.min<4.5?'. Try fewer lines or shorter words':'')+'. Click to enlarge.')}
-function grid(){const t=T[cur],g=$('grid');g.replaceChildren();$('chk').hidden=!!t.img;$('codeL').hidden=!t.les?.some(l=>l.some(q=>isMT(q.t)&&q.t.split('\n').some(codes)));$('og').hidden=!pages[t.pid];if(pages[t.pid])$('oi').src=pages[t.pid];if(t.img)return;const tb=document.createElement('table'),hr=tb.createTHead().insertRow(),b=tb.createTBody();
+function grid(){const t=T[cur],g=$('grid');g.replaceChildren();$('chk').hidden=!!t.img||!ST[step].ready||!ST[step].picked;$('codeL').hidden=!t.les?.some(l=>l.some(q=>isMT(q.t)&&q.t.split('\n').some(codes)));$('og').hidden=!pages[t.pid];if(pages[t.pid])$('oi').src=pages[t.pid];if(t.img)return;const tb=document.createElement('table'),hr=tb.createTHead().insertRow(),b=tb.createTBody();
  const th=(r,s)=>{const e=document.createElement('th');e.textContent=s;r.append(e)};th(hr,'');t.slots.forEach((s,j)=>th(hr,[s.p||s.n,s.a&&s.a+(s.b?'–'+s.b:'')].filter(Boolean).join(' ')||String(j+1)));
  t.les.forEach((L,i)=>{const r=b.insertRow();th(r,t.days[i]);for(const q of L){const c=r.insertCell();c.colSpan=q.n;const a=document.createElement('textarea');a.rows=2;a.value=q.t;a.setAttribute('aria-label',t.days[i]+' '+(t.slots[q.s].a||'period '+(q.s+1)));a.oninput=()=>{q.t=tidy(a.value);later()};a.onchange=names;c.append(a)}});
  tb.style.minWidth=84+t.slots.length*72+'px';g.append(tb)}
 let tm;const later=()=>{clearTimeout(tm);tm=setTimeout(show,120)};
-function set(list,i=0){list.forEach(t=>{if(t.name==null){t.name=t.title;if(t.own)t.title=t.label||''}});T=list;O=clone(list);cur=i;$('q').value='';options();$('pickL').hidden=$('all').hidden=T.length<2;$('all').textContent='Download all '+T.length;pick()}
+/* Two steps: 1 = the teacher's own timetable, 2 = the class's. Each keeps its own timetables, edits and message. */
+const ST={1:{},2:{}};let step=1;
+const CLS=/^(?:class\b|p(?:rimary)?\s?[1-6]\s?[a-z]{1,3}\b|[1-6]\s?[a-z]{2}\b)/i;
+const kind=t=>t.img?0:t.own?1:CLS.test(t.title)||(t.src&&/^(class\b|p?[1-6]\s?[a-z]{2}$)/i.test(t.src.trim()))?2:/^teacher\b/i.test(t.src||'')?1:0;
+const prep=(L,n)=>{L.forEach(t=>{if(t.name==null){t.name=t.title;if(t.own)t.title=['My timetable'+(t.sem?', '+t.sem:''),t.label].filter(Boolean).join(' · ');else if(/^Pasted timetable/.test(t.title))t.title=n===1?'My timetable':'Class timetable'}});return L};
+function set(list,i=0){T=prep(list,step);O=clone(list);cur=i;ST[step].picked=T.length<2;$('q').value='';options();$('all').textContent='Download all '+T.length;ui();pick()}
+/* Sorts what was read: this step's timetables show now, the other kind waits in the other step. */
+function receive(list,src){const o=3-step,K=list.map(kind),mine=list.filter((t,i)=>K[i]!==o),rest=list.filter((t,i)=>K[i]===o);
+ if(rest.length&&(!mine.length||!ST[o].ready||ST[o].auto)){prep(rest,o);ST[o]={T:rest,O:clone(rest),cur:0,orig:src,ready:1,picked:rest.length<2,auto:mine.length>0,msg:rest.length>1?rest.length+(o===2?' classes':' teachers')+' found in “'+src+'”. Choose yours in the list.':(rest[0].name||rest[0].title)+'. Check the lessons below before printing.'}}
+ if(mine.length){ST[step]={ready:1};set(mine);orig=src}else ui();return{mine,rest}}
+const wrong=r=>(r.length>1?(step===1?'These are class timetables':'These are teachers’ own timetables')+', not '+(step===1?'teachers’':'class')+' ones. They are':step===1?'This is a class timetable ('+r[0].name+'), not a teacher’s. It is':'This is a teacher’s own timetable, not a class’s. It is')+' waiting for you in Step '+(3-step)+'.';
+const extra=r=>r.length?step===1?' The '+(r.length>1?r.length+' class timetables':'class timetable')+' in this file '+(r.length>1?'are':'is')+' ready in Step 2.':' '+(r.length>1?r.length+' teachers’ timetables are':'A teacher’s timetable is')+' ready in Step 1.':'';
+function stash(){Object.assign(ST[step],{T,O,cur,orig,msg:$('status').textContent,bad:$('status').className==='bad'})}
+function go(n){if(n!==step){stash();step=n;const s=ST[n];T=s.T||[];O=s.O||[];cur=s.cur||0;orig=s.orig||'';say(s.msg||'',s.bad);told('');$('pm').hidden=true;$('q').value='';$('all').textContent='Download all '+T.length;$('msg').textContent=PRINT;options();ui();if(T.length)pick()}
+ scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function ui(){const one=step===1,r=!!ST[step].ready,go1=r&&T.length>1&&!ST[step].picked;for(const n of[1,2])n===step?$('s'+n).setAttribute('aria-current','step'):$('s'+n).removeAttribute('aria-current');
+ $('d1').textContent=ST[1].done?'✓ Downloaded':'Every teacher';$('d2').textContent=ST[2].done?'✓ Downloaded':ST[2].ready&&step===1?'Form teachers only. Ready to pick':'Form teachers only';
+ $('lh').textContent=one?'Step 1: load your own timetable':r&&ST[2].auto?'Step 2: pick your class':'Step 2: load your class’s timetable';
+ $('lp').textContent=one?'The one headed “TEACHER: your name”. If you are not a form teacher, this is the only step you need.':r&&ST[2].auto?'The classes come from the file you chose in Step 1. You can also load a different file.':'The one headed “CLASS:”, such as 6JO.';
+ $('dropT').textContent=one?'or drop your timetable here':'or drop your class’s timetable here';$('ql').textContent=one?'Find your name':'Find your class';$('q').placeholder=one?'Type part of your name':'Type your class, such as 6JO';
+ $('pickS').hidden=!r||T.length<2;$('all').hidden=!r||T.length<2;$('papers').hidden=go1;$('mat').hidden=!T.length;$('work').hidden=!r||go1;$('chk').hidden=!r||go1||!!T[cur]?.img;
+ $('next').hidden=!ST[step].done;$('nw').textContent=one?'Step 1 is done. If you are not a form teacher, you have finished.':ST[1].done?'Both timetables are done.':'Your class’s timetable is done.';$('ng').hidden=!one&&!!ST[1].done;$('ng').textContent=one?'Form teacher? Go to Step 2':'Go to Step 1: my timetable'}
 function options(){const w=$('q').value.toLowerCase().split(/\s+/).filter(Boolean),L=T.map((t,j)=>[t.own?t.name:t.title,j,(t.name+' '+t.title+' '+(t.src||'')+' '+(t.find||'')).toLowerCase()]).filter(x=>w.every(y=>x[2].includes(y)));
- $('pick').replaceChildren(...L.map(([a,j])=>new Option(a,j)));$('pick').disabled=!L.length;if(!L.length)$('pick').append(new Option('No match',''));return L}
-function pick(){$('pick').value=cur;$('title').value=T[cur].title;$('title').disabled=!!T[cur].img;names();grid();show()}
+ $('pick').replaceChildren(...L.map(([a,j])=>new Option(a,j)));if(L.length&&!ST[step].picked)$('pick').prepend(new Option(step===1?'Choose your name…':'Choose your class…',''));$('pick').disabled=!L.length;if(!L.length)$('pick').append(new Option('No match',''));return L}
+function pick(){$('pick').value=ST[step].picked||T.length<2?cur:'';$('title').value=T[cur].title;$('title').disabled=!!T[cur].img;names();grid();show()}
 const missing=L=>{const t=L.find(t=>DAYS.slice(0,5).some(d=>!t.days.includes(d)));return t?' Note: '+DAYS.slice(0,5).filter(d=>!t.days.includes(d)).join(', ')+' was not found in '+(t.name||t.title)+'.':''};
 let turn=0;
 async function open(f){if(!f)return;const my=++turn;$('pm').hidden=!$('pm').textContent.startsWith('Reading');const pdf=/\.pdf$/i.test(f.name),name=f.name.replace(/\.\w+$/,'');say('Reading '+f.name+'…');
  try{if(!pdf&&!/\.(xlsx|xls|xlsm|csv)$/i.test(f.name))throw Error('Please choose an Excel (.xlsx, .xls), CSV or PDF file.');
   const buf=new Uint8Array(await f.arrayBuffer()),r=pdf?await readPdf(buf,name,()=>my===turn):await readXls(buf);if(my!==turn)return;
   if(!r.length)throw Error('No timetable found. The sheet needs at least three day names (Mon, Tue, Wed…) in one row or one column.');
-  const good=r.filter(t=>!t.img);set(good.length?distinct(good):r);orig=name;
+  const good=r.filter(t=>!t.img),got=receive(good.length?distinct(good):r,name);if(!got.mine.length){ST[step].msg='';say(wrong(got.rest),1);told(wrong(got.rest),1);moveBtn();return}const n=got.mine.length,mineL=got.mine;
   if(!good.length)say('This PDF looks scanned or has no ruled table, so the lessons could not be read. You get a reduced copy instead. For larger text, use the Excel version.',1);
-  else say(f.name+': '+(good.length>1?good.length+' timetables found. Find yours below.':'timetable found.')+(r.length>good.length?' '+(r.length-good.length)+' page(s) could not be read and were left out.':'')+missing(good)+(good.some(t=>t.ocr)?' The words were stored as pictures, so a few codes may be misread. Compare with the original below before printing.':' Check the lessons below before printing.'))
+  else say(f.name+': '+(n>1?n+(step===1?' teachers':' classes')+' found. Choose yours in the list.':(mineL[0].name||mineL[0].title)+' found.')+(r.length>good.length?' '+(r.length-good.length)+' page(s) could not be read and were left out.':'')+missing(mineL)+(mineL.some(t=>t.ocr)?' The words were stored as pictures, so a few codes may be misread. Compare with the original below before printing.':(n>1?'':' Check the lessons below before printing.'))+extra(got.rest))
  }catch(e){if(my!==turn)return;console.warn('Timetable:',e);say(e?.name==='PasswordException'||/password/i.test(e?.message)?'This file is password-protected. Remove the password and try again.':e.message||'This file could not be read.',1)}}
 /* Clipboard: Excel and Google Sheets give an HTML table with merges; plain text is the fallback. */
 function fromHtml(h){const d=new DOMParser().parseFromString(h,'text/html'),tr=[...d.querySelectorAll('tr')];if(!tr.length)return null;const occ={},tx={},C=400;let mc=0;
@@ -1076,7 +1101,12 @@ function paste(html,text){turn++;const n='Pasted timetable';let t=[],flat=false;
   if(/^https?:\/\/\S+$/i.test(x))m='That is a link. This page cannot open links. Open the file, select the timetable cells, copy them, then paste here.';
   else{let g=null;try{g=html&&fromHtml(html)||fromText(text||'')}catch{}const n=g&&(g.C>1||g.R>1)?'Received '+g.R+' rows and '+g.C+' columns, but could not find the days. ':'Only plain words were received, not Excel cells. ';m=n+'Select from the heading to the end of FRI, including the MON to FRI column and the period times, then copy again. Or use Choose file.'}
   told(m,1);return say('Nothing was changed. See the message beside the paste box.',1)}
- set(distinct(t));orig='timetables';const named=t[0].title!==n;say((t.length>1?t.length+' timetables pasted.':'Timetable pasted.')+(flat?' Merged cells were lost in copying, so long lessons may show as one period. Copying straight from Excel or uploading the file avoids this.':'')+(named?'':' No name was in the selection, so type one under Heading.')+missing(t)+' Check the lessons below before printing.');told('Pasted: '+(t.length>1?t.length+' timetables':t[0].name||t[0].title||'timetable')+'. See it below.');$('mat').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+ const got=receive(distinct(t),'the pasted cells');if(!got.mine.length){say(wrong(got.rest),1);told(wrong(got.rest),1);moveBtn();return}t=got.mine;const named=t[0].name!==n;say((t.length>1?t.length+' timetables pasted.':'Timetable pasted.')+(flat?' Merged cells were lost in copying, so long lessons may show as one period. Copying straight from Excel or uploading the file avoids this.':'')+(named?'':step===1?'':' No class was in the selection, so type it under Heading.')+missing(t)+' Check the lessons below before printing.'+extra(got.rest));told('Pasted: '+(t.length>1?t.length+' timetables':named?t[0].name:'one timetable')+'. See below.');$(T.length>1?'pickS':'mat').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+const moveBtn=()=>{const b=document.createElement('button');b.className='btn';b.style.cssText='display:block;margin-top:8px;color:#14231e;background:#fff';b.textContent='Go to Step '+(3-step);b.onclick=()=>go(3-step);$('pm').append(b)};
+/* A second way in: the button asks the browser for the clipboard, for laptops where Ctrl+V does nothing. */
+$('pb').onclick=async()=>{told('Pasting…');try{if(!navigator.clipboard?.read)throw 0;let h='',x='';for(const c of await navigator.clipboard.read()){if(c.types.includes('text/html'))h=await(await c.getType('text/html')).text();if(c.types.includes('text/plain'))x=await(await c.getType('text/plain')).text()}
+  if(!h&&!x)return told('Nothing to paste. Copy the cells in Excel, then press Paste straight away. Or use Choose file.',1);paste(h,x)}catch(e){told('The browser did not allow pasting. Allow the clipboard if it asks, or use Choose file with the Excel file.',1)}};
+$('s1').onclick=()=>go(1);$('s2').onclick=()=>go(2);$('ng').onclick=()=>go(3-step);
 let heard=0;
 const takes=e=>{heard=Date.now();const d=e.clipboardData;if(!d)return;const h=d.getData('text/html');let x='';if(!h||!/<t[dh]/i.test(h)||!/mon/i.test(h))x=d.getData('text/plain');if(!h&&!x){e.preventDefault();const f=d.files[0];if(f&&/\.(xlsx|xls|xlsm|csv|pdf)$/i.test(f.name)){told('Reading '+f.name+'…');open(f)}else told(f?'A picture was received, not cells. Copy the cells in Excel, or use Choose file.':'Nothing was received. Copy the cells in Excel again, then paste straight away. If your laptop blocks copying from this file, use Choose file.',1);return}e.preventDefault();$('paste').value='';paste(h,x)};
 $('paste').addEventListener('paste',takes);
@@ -1084,7 +1114,7 @@ $('paste').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLow
 document.addEventListener('paste',e=>{if(!e.defaultPrevented&&!e.target.closest?.('input,textarea'))takes(e)});
 $('file').onchange=e=>{open(e.target.files[0]);e.target.value=''};
 for(const n of['dragover','dragleave','drop'])addEventListener(n,e=>{e.preventDefault();$('drop').classList.toggle('over',n==='dragover');if(n==='drop')open(e.dataTransfer.files[0])});
-$('pick').onchange=e=>{cur=+e.target.value;pick()};$('q').oninput=()=>{const L=options();if(L.length){if(!L.some(x=>x[1]===cur))cur=L[0][1];pick()}};$('title').oninput=e=>{T[cur].title=e.target.value;later()};
+$('pick').onchange=e=>{if(e.target.value==='')return;cur=+e.target.value;chosen()};const chosen=()=>{ST[step].picked=1;options();ui();pick();say('Showing '+(T[cur].name||T[cur].title)+'. Check the lessons below before printing.'+(T[cur].ocr?' A few codes may be misread, so compare with the original below.':''))};$('q').oninput=()=>{const L=options();if($('q').value.trim()&&L.length===1&&(L[0][1]!==cur||!ST[step].picked)){cur=L[0][1];chosen()}else if(L.some(x=>x[1]===cur)&&ST[step].picked)$('pick').value=cur;else if(L.length&&ST[step].picked)$('pick').prepend(new Option('Showing '+(T[cur].own?T[cur].name:T[cur].title),'',true,true))};$('title').oninput=e=>{T[cur].title=e.target.value;later()};
 $('mt').addEventListener('input',names);
 $('nt').oninput=()=>{for(const l of $('nt').value.split('\n')){const m=/^\s*(\d+_[^=]*?)\s*=(.*)$/.exec(l);if(m)NM[m[1].toUpperCase()]=m[2].trim()}keep();count();for(const c of teachers([T[cur]]).keys()){const e=$('nm-'+c.replace(/\W/g,'-'));if(e)e.value=nameOf(c)}later()};
 $('nc').onclick=async()=>{try{await navigator.clipboard.writeText($('nt').value);$('nc').textContent='Copied'}catch{$('nt').select();$('nc').textContent='Press Ctrl+C'}setTimeout(()=>$('nc').textContent='Copy list',2000)};
@@ -1107,21 +1137,21 @@ async function pdf(list){await load(()=>window.jspdf,'lib-jspdf.js');const o=opt
   if(mode==='card')put(true,cards(19.4,13.5,2,5));
   if(mode==='mix'||mode==='a5')p?cut(148.5,0,148.5,210):cut(0,148.5,210,148.5)}
  return doc.output('blob')}
+const PRINT='Print at “Actual size” or 100%, not “Fit to page”, so the card comes out at 85.6 × 54 mm.';
 async function save(list){const bs=[$('dl'),$('all')],m=$('msg');bs.forEach(b=>b.disabled=true);m.textContent='Making the PDF…';
  try{const blob=await pdf(list),fn=((list.length>1?orig:list[0].own?list[0].name:list[0].title||list[0].name)||'timetable').replace(/[^\p{L}\p{N} _-]+/gu,' ').replace(/\s+/g,' ').trim()+' small copies.pdf';
   if(window.claude?.use){const d=await claude.use('downloads');if(!d)throw Error('Downloads are not available in this view. Use the standalone HTML version of this page.');await d.save({filename:fn,data:blob})}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
-  m.textContent='PDF ready. Print at “Actual size” or 100%, not “Fit to page”, so the card comes out at 85.6 × 54 mm.'}catch(e){m.textContent=/declin|cancel|denied/i.test(e.message+e.code)?'Download cancelled.':e.message||'The PDF could not be made.'}
+  m.textContent='PDF ready: '+fn+'. '+PRINT;ST[step].done=1;ST[step].auto=0;ui()}catch(e){m.textContent=/declin|cancel|denied/i.test(e.message+e.code)?'Download cancelled.':e.message||'The PDF could not be made.'}
  bs.forEach(b=>b.disabled=false)}
 $('dl').onclick=()=>save([T[cur]]);$('all').onclick=()=>save(T);
 
 const st=['7:30','8:00','8:30','9:00','9:30','10:00','10:30','11:00','11:30','12:00','12:30','1:00','1:30'];
 const S=['Assembly|Hall;Mathematics|4A*2;;Recess;Mathematics|6B*2;;Science|4A;;FTGP|4A;;','Mathematics|6B*2;;Mathematics|4A;Recess;;Science|4A*2;Mathematics|4A;;;;','PE duty|Field;Mathematics|4A*2;;Recess;Mathematics|6B;;Staff meeting|Library*2;;;;','Mathematics|6B;;Mathematics|4A*2;Recess;;Science|4A;Mathematics|6B*2;;;;','Mathematics|4A;Science|4A;;;Recess;Mathematics|6B*2;;CCA|Computer Lab*2;;'];
 function sample(){const les=S.map(r=>{const L=[];let s=0;for(const x of r.split(';')){if(s>=12)break;const[t,n]=x.split('*');L.push({s,n:Math.min(+n||1,12-s),t:t.replace(/\|/g,'\n')});s+=+n||1}while(s<12)L.push({s:s++,n:1,t:''});return L});
- return[{title:'Mdm Tan, Term 1',days:DAYS.slice(0,5),slots:st.slice(0,12).map((a,i)=>({p:String(i+1),a,b:st[i+1],n:''})),les}]}
-const boot=d=>{if(d?.T?.length){set(d.T,d.cur);orig=d.orig;say(d.s)}else set(sample())};
-const hot=window.claude?.hot;hot?.snapshot?.(()=>T.length>40||T.some(t=>t.img)?{}:{T,cur,orig,s:$('status').textContent});hot?.ready?hot.ready(boot):boot(hot?.data);
+ return[{title:'My timetable, 2027 Sem 1',days:DAYS.slice(0,5),slots:st.slice(0,12).map((a,i)=>({p:String(i+1),a,b:st[i+1],n:''})),les}]}
+say('Sample timetable (made up). Choose your own file to replace it.');set(sample());
 let ow=0;const ro=new ResizeObserver(()=>{const w=$('papers').clientWidth;if(w!==ow){ow=w;later()}});ro.observe($('papers'));document.fonts?.ready.then(show);
-window.__tt=()=>T;
+window.__tt=()=>T;window.__st=()=>({step,ST});
 }
 </script></body></html>
