@@ -31,7 +31,7 @@ input[type=text],select,textarea{width:100%;min-height:44px;padding:9px 11px;bor
 #file{position:absolute;opacity:0;width:1px;height:1px}
 @media(max-width:640px){#top{grid-template-columns:minmax(0,1fr);gap:16px}.step{padding:10px;gap:9px;font-size:16px}.step b{width:30px;height:30px}}
 </style>
-<header class="band"><div id="top"><div><h1>Timetable resizer</h1><p>Turn a timetable into a half-A4 (A5) copy and a credit-card-size copy, ready to print and cut. <span class="note">Version 4, 31 Dec 2026</span></p></div>
+<header class="band"><div id="top"><div><h1>Timetable resizer</h1><p>Turn a timetable into a coloured A4 page, a half-A4 (A5) copy and a credit-card-size copy, ready to print. <span class="note">Version 5, 31 Dec 2026</span></p></div>
 <nav id="steps" aria-label="Steps"><button id="s1" class="step"><b>1</b><span>My timetable<small id="d1">Every teacher</small></span></button><button id="s2" class="step"><b>2</b><span>My class’s timetable<small id="d2">Form teachers only</small></span></button></nav>
 <div id="lead"><h2 id="lh"></h2><p id="lp"></p></div>
 <label id="drop"><input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv,.pdf"><span class="btn go">Choose file</span><span><span id="dropT"></span><br><span class="note">Excel or PDF. The whole-school workbook works too.</span></span></label>
@@ -63,8 +63,8 @@ dialog{border:0;padding:12px;width:min(96vw,1200px);max-width:none;max-height:94
 <section class="band" id="work"><div id="names" hidden><h2>Teachers’ names</h2><p>Type each name the way the teacher prefers, such as Mr Kua or Mdm Kua. A name left blank is not printed.</p><div id="nl"></div><p class="note" id="nn" role="status"></p>
 <details><summary>Use one names list for everyone</summary><p class="note">This lists every teacher in the file. Fill it in once, copy it, and colleagues can paste it here. Names are remembered only in this browser.</p><textarea id="nt" rows="8" aria-label="Names list" spellcheck="false" style="margin:8px 0"></textarea><button class="btn" id="nc">Copy list</button> <button class="btn" id="nx">Clear all names</button></details></div><div id="opts">
 <label><span>Heading</span><input type="text" id="title" placeholder="None"></label>
-<label><span>A5 paper</span><select id="ori"><option value="l">Landscape</option><option value="p">Portrait</option></select></label>
-<label><span>A5 days run</span><select id="dA5"><option value="">Whichever gives bigger text</option><option value="x">Across the top</option><option value="y">Down the side</option></select></label>
+<label><span>A4 and A5 paper</span><select id="ori"><option value="l">Landscape</option><option value="p">Portrait</option></select></label>
+<label><span>A4 and A5 days run</span><select id="dA5"><option value="">Whichever gives bigger text</option><option value="x">Across the top</option><option value="y">Down the side</option></select></label>
 <label><span>Card days run</span><select id="dCard"><option value="">Whichever gives bigger text</option><option value="x">Across the top</option><option value="y">Down the side</option></select></label>
 <label><span>Card detail</span><select id="det"><option value="0">As much as stays readable</option><option value="9">Every line, even if tiny</option><option value="2">First two lines</option><option value="1">First line only</option></select></label>
 <label><span>Colour</span><select id="col"><option value="c">Colour for each lesson</option><option value="g">Grey for breaks only</option><option value="n">Black and white</option></select></label>
@@ -79,7 +79,7 @@ Physical Education = PE
 Science = Sci
 Assembly = Assm
 Chapel (Shaw Hall) = Chapel</textarea></details>
-<div id="act"><label><span>Print sheet</span><select id="sheet"><option value="mix">One A4: A5 copy + cards</option><option value="a5">One A4: two A5 copies</option><option value="card">One A4: ten cards</option><option value="solo">A5 page only</option></select></label>
+<div id="act"><label><span>Print sheet</span><select id="sheet"><option value="mix">One A4: A5 copy + cards</option><option value="a5">One A4: two A5 copies</option><option value="card">One A4: ten cards</option><option value="solo">A5 page only</option><option value="full">Full A4 page</option></select></label>
 <button class="btn go" id="dl">Download PDF</button><button class="btn" id="all" hidden></button></div>
 <p class="note" id="msg" role="status" style="margin-top:10px">Print at “Actual size” or 100%, not “Fit to page”, so the card comes out at 85.6 × 54 mm.</p><div id="next" role="status" hidden><span id="nw"></span><button class="btn go" id="ng"></button></div></section>
 <style>
@@ -1040,14 +1040,14 @@ function draw(cv,t,W,H,card,dpmm,o){const P=plan(t,W,H,card,o),c=cv.getContext('
 
 let T=[],cur=0,orig='';
 const clone=a=>a.map(t=>t.img?t:JSON.parse(JSON.stringify(t)));let O=[];
-const a5=o=>o.ori==='p'?[148,210]:[210,148];
+const a5=o=>o.ori==='p'?[148,210]:[210,148],A4=Math.SQRT2;/* A4 is the A5 copy enlarged by this much */
 function say(s,bad){$('status').textContent=s;$('status').className=bad?'bad':''}
 const cap=(el,a,b)=>{el.replaceChildren(Object.assign(document.createElement('b'),{textContent:a}),b)};
 function show(){const t=T[cur];if(!t)return;const o=opt(),[w,h]=a5(o),tot=w+85.6+14;$('papers').style.setProperty('--k',1);
  const vw=$('papers').clientWidth,stack=vw<560,k=stack?vw/w:Math.min(vw*.97/tot,4.2,560/h);$('fA5').style.width=w*k+'px';$('fCard').style.width=85.6*(stack?Math.max(k,vw*.75/85.6):k)+'px';
  const dp=Math.min(devicePixelRatio||1,3)*k*1.5,p=draw($('cA5'),t,w,h,false,Math.max(dp,5),o),q=draw($('cCard'),t,85.6,54,true,Math.max(dp*1.5,10),o);
  const pt=(x,l)=>x.min==null?'Reduced copy of the original':'Smallest text '+x.min.toFixed(1)+' pt'+(x.min<l?', hard to read':'')+(x.cutN?'. Extra lines left off '+x.cutN+(x.cutN>1?' lessons':' lesson'):'');
- cap($('tA5'),'A5, half of A4',w+' × '+h+' mm. '+pt(p,6)+'. Click to enlarge.');cap($('tCard'),'Credit card size','85.6 × 54 mm. '+pt(q,4.5)+(q.min&&q.min<4.5?'. Try fewer lines or shorter words':'')+'. Click to enlarge.')}
+ const full=$('sheet').value==='full';cap($('tA5'),full?'A4, full page':'A5, half of A4',full?(o.ori==='p'?'210 × 297':'297 × 210')+' mm. '+pt({...p,min:p.min==null?null:p.min*A4},6)+'. Click to enlarge.':w+' × '+h+' mm. '+pt(p,6)+'. Click to enlarge.');$('fCard').hidden=full;cap($('tCard'),'Credit card size','85.6 × 54 mm. '+pt(q,4.5)+(q.min&&q.min<4.5?'. Try fewer lines or shorter words':'')+'. Click to enlarge.')}
 function grid(){const t=T[cur],g=$('grid');g.replaceChildren();$('chk').hidden=!!t.img||!ST[step].ready||!ST[step].picked;$('codeL').hidden=!t.les?.some(l=>l.some(q=>isMT(q.t)&&q.t.split('\n').some(codes)));$('og').hidden=!pages[t.pid];if(pages[t.pid])$('oi').src=pages[t.pid];if(t.img)return;const tb=document.createElement('table'),hr=tb.createTHead().insertRow(),b=tb.createTBody();
  const th=(r,s)=>{const e=document.createElement('th');e.textContent=s;r.append(e)};th(hr,'');t.slots.forEach((s,j)=>th(hr,[s.p||s.n,s.a&&s.a+(s.b?'–'+s.b:'')].filter(Boolean).join(' ')||String(j+1)));
  t.les.forEach((L,i)=>{const r=b.insertRow();th(r,t.days[i]);for(const q of L){const c=r.insertCell();c.colSpan=q.n;const a=document.createElement('textarea');a.rows=2;a.value=q.t;a.setAttribute('aria-label',t.days[i]+' '+(t.slots[q.s].a||'period '+(q.s+1)));a.oninput=()=>{q.t=tidy(a.value);later()};a.onchange=names;c.append(a)}});
@@ -1126,12 +1126,13 @@ for(const i of[...ids,...tk])$(i).addEventListener('input',()=>{later();try{loca
 const big=card=>{const o=opt(),[w,h]=card?[85.6,54]:a5(o);$('zoom').showModal();draw($('cz'),T[cur],w,h,card,1800/w,o);$('cz').style.width=h>w?'min(100%,'+80*w/h+'vh)':'100%';$('cz').style.margin='auto'};
 $('zA5').onclick=()=>big(false);$('zCard').onclick=()=>big(true);$('zx').onclick=()=>$('zoom').close();
 async function pdf(list){await load(()=>window.jspdf,'lib-jspdf.js');const o=opt(),mode=$('sheet').value,p=o.ori==='p',[w,h]=a5(o),many=list.length>1;
- const fm=mode==='solo'?[w,h]:mode==='card'?[210,297]:p?[297,210]:[210,297],doc=new jspdf.jsPDF({unit:'mm',format:fm,orientation:fm[0]>fm[1]?'l':'p',compress:true}),cv=document.createElement('canvas');
+ const fm=mode==='full'?(p?[210,297]:[297,210]):mode==='solo'?[w,h]:mode==='card'?[210,297]:p?[297,210]:[210,297],doc=new jspdf.jsPDF({unit:'mm',format:fm,orientation:fm[0]>fm[1]?'l':'p',compress:true}),cv=document.createElement('canvas');
  for(let i=0;i<list.length;i++){if(many){$('msg').textContent='Making '+(i+1)+' of '+list.length+'…';await new Promise(r=>setTimeout(r))}if(i)doc.addPage(fm,fm[0]>fm[1]?'l':'p');
   const put=(card,at)=>{const[W,H]=card?[85.6,54]:[w,h];draw(cv,list[i],W,H,card,(card?600:many?300:400)/25.4,o);const im=cv.toDataURL('image/jpeg',.93);doc.setLineWidth(.1);doc.setDrawColor(150);at.forEach(([x,y])=>{doc.addImage(im,'JPEG',x,y,W,H,(card?'c':'a')+i);if(card)doc.rect(x,y,W,H)})};
   const cut=(...a)=>{doc.setLineWidth(.1);doc.setDrawColor(150);doc.setLineDashPattern([2,2],0);doc.line(...a);doc.setLineDashPattern([],0)};
   const cards=(x,y,c,r)=>Array.from({length:c*r},(_,k)=>[x+k%c*85.6,y+(k/c|0)*54]);
   if(mode==='solo')put(false,[[0,0]]);
+  if(mode==='full'){draw(cv,list[i],w,h,false,(many?300:400)/25.4*A4,o);const s=Math.min(fm[0]/w,fm[1]/h);doc.addImage(cv.toDataURL('image/jpeg',.93),'JPEG',(fm[0]-w*s)/2,(fm[1]-h*s)/2,w*s,h*s,'f'+i)}
   if(mode==='a5'){put(false,p?[[0,0],[149,0]]:[[0,0],[0,149]])}
   if(mode==='mix'){put(false,[[0,0]]);put(true,p?cards(179.9,24,1,3):cards(19.4,168.7,2,2))}
   if(mode==='card')put(true,cards(19.4,13.5,2,5));
@@ -1139,10 +1140,10 @@ async function pdf(list){await load(()=>window.jspdf,'lib-jspdf.js');const o=opt
  return doc.output('blob')}
 const PRINT='Print at “Actual size” or 100%, not “Fit to page”, so the card comes out at 85.6 × 54 mm.';
 async function save(list){const bs=[$('dl'),$('all')],m=$('msg');bs.forEach(b=>b.disabled=true);m.textContent='Making the PDF…';
- try{const blob=await pdf(list),fn=((list.length>1?orig:list[0].own?list[0].name:list[0].title||list[0].name)||'timetable').replace(/[^\p{L}\p{N} _-]+/gu,' ').replace(/\s+/g,' ').trim()+' small copies.pdf';
+ try{const blob=await pdf(list),fn=((list.length>1?orig:list[0].own?list[0].name:list[0].title||list[0].name)||'timetable').replace(/[^\p{L}\p{N} _-]+/gu,' ').replace(/\s+/g,' ').trim()+($('sheet').value==='full'?' A4.pdf':' small copies.pdf');
   if(window.claude?.use){const d=await claude.use('downloads');if(!d)throw Error('Downloads are not available in this view. Use the standalone HTML version of this page.');await d.save({filename:fn,data:blob})}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
-  m.textContent='PDF ready: '+fn+'. '+PRINT;ST[step].done=1;ST[step].auto=0;ui()}catch(e){m.textContent=/declin|cancel|denied/i.test(e.message+e.code)?'Download cancelled.':e.message||'The PDF could not be made.'}
+  m.textContent='PDF ready: '+fn+'. '+($('sheet').value==='full'?'Print on A4 in colour.':PRINT);ST[step].done=1;ST[step].auto=0;ui()}catch(e){m.textContent=/declin|cancel|denied/i.test(e.message+e.code)?'Download cancelled.':e.message||'The PDF could not be made.'}
  bs.forEach(b=>b.disabled=false)}
 $('dl').onclick=()=>save([T[cur]]);$('all').onclick=()=>save(T);
 
